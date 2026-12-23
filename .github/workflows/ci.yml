@@ -59,6 +59,25 @@ jobs:
         run: |
           .\scripts\Test-HomeVpnRelay.ps1
 
+      - name: Set up .NET SDK for C# build migration
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Verify C# build and staged package parity
+        shell: cmd
+        run: |
+          dotnet build tools/ProGo.Build/ProGo.Build.csproj -c Release
+          if errorlevel 1 exit /b 1
+          dotnet run --no-build -c Release --project tools/ProGo.Build -- self-test
+          if errorlevel 1 exit /b 1
+          dotnet run --no-build -c Release --project tools/ProGo.Build -- verify-source
+          if errorlevel 1 exit /b 1
+          dotnet run --no-build -c Release --project tools/ProGo.Build -- build
+          if errorlevel 1 exit /b 1
+          dotnet run --no-build -c Release --project tools/ProGo.Build -- compare
+          if errorlevel 1 exit /b 1
+
       - name: Check public sources and release content
         shell: powershell
         run: |
@@ -92,7 +111,7 @@ jobs:
           retention-days: 7
 
       - name: Upload release folder
-        if: success()
+        if: success() && github.ref_name != 'feature/csharp-migration-20261223'
         uses: actions/upload-artifact@v4
         with:
           name: ProGo-release
@@ -100,7 +119,7 @@ jobs:
           retention-days: 3
 
       - name: Upload release package
-        if: success()
+        if: success() && github.ref_name != 'feature/csharp-migration-20261223'
         uses: actions/upload-artifact@v4
         with:
           name: ProGo-release-zip
